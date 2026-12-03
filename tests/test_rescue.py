@@ -511,8 +511,6 @@ def closed_address() -> str:
 
 def running(pid: int) -> bool:
     """Whether a process exists and is not a zombie (a container may never reap it)."""
-    try:
-        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
-    except FileNotFoundError:
-        return False
-    return state != "Z"
+    ps = ["ps", "-o", "stat=", "-p", str(pid)]
+    state = subprocess.run(ps, check=False, capture_output=True, text=True).stdout.strip()
+    return bool(state) and not state.startswith("Z")
