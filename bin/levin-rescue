@@ -1,0 +1,168 @@
+#!/bin/sh
+# levin-rescue: run a verification check here first; only if it runs out of time, run it
+# again with Levin as its SAT solver. Checks that finish here never leave this machine.
+#
+#   levin-rescue [--limit SECONDS] cbmc ARGS...   (also jbmc, kani, cargo kani, cargo-kani)
+#
+#   --limit or LEVIN_LIMIT   seconds the check may run here first (default 300); 0 sends it
+#                            straight to Levin
+#   LEVIN_URL, LEVIN_CLIENT  passed on to levin-sat (default client label: levin-rescue)
+#
+# Levin never leaves a check worse off: if it has no answer (busy, over the free allowance,
+# unknown, unreachable), the check runs here again with no time limit, as it would have
+# without Levin. The exit status is always the check's own.
+#
+# Wrap one check at a time (one harness, one proof): when the limit runs out, the whole
+# command runs again through Levin.
+set -u
+
+limit="${LEVIN_LIMIT:-300}"
+if [ "${1:-}" = "--limit" ]; then
+  if [ $# -lt 2 ]; then
+    echo "levin-rescue: --limit needs a number of seconds" >&2
+    exit 2
+  fi
+  limit="$2"
+  shift 2
+fi
+case "$limit" in
+  '' | *[!0-9]*)
+    echo "levin-rescue: the limit must be a whole number of seconds" >&2
+    exit 2
+    ;;
+esac
+if [ $# -eq 0 ]; then
+  echo "usage: levin-rescue [--limit SECONDS] cbmc|jbmc|kani|cargo kani ARGS..." >&2
+  exit 2
+fi
+
+# Which checker, and how it takes an external SAT solver.
+case "$(basename "$1")" in
+  cbmc | jbmc) flag="--external-sat-solver" ;;
+  kani | cargo-kani) flag="--solver" ;;
+  cargo)
+    if [ "${2:-}" != "kani" ]; then
+      echo "levin-rescue: runs cbmc, jbmc, kani or cargo kani" >&2
+      exit 2
+    fi
+    flag="--solver"
+    ;;
+  *)
+    echo "levin-rescue: runs cbmc, jbmc, kani or cargo kani, not $1" >&2
+    exit 2
+    ;;
+esac
+
+# A command that already names its SAT solver is the user's choice: run it unchanged.
+for arg in "$@"; do
+  case "$arg" in
+    --external-sat-solver | --external-sat-solver=* | --solver | --solver=*)
+      echo "levin-rescue: the command already names a SAT solver; running it unchanged" >&2
+      exec "$@"
+      ;;
+  esac
+done
+
+solver="$(cd "$(dirname "$0")" && pwd)/levin-sat"
+if [ ! -x "$solver" ]; then
+  echo "levin-rescue: levin-sat must sit next to levin-rescue ($solver)" >&2
+  exit 2
+fi
+if [ "$flag" = "--solver" ]; then value="bin=$solver"; else value="$solver"; fi
+
+status_file="$(mktemp "${TMPDIR:-/tmp}/levin-rescue.XXXXXX")" || exit 2
+trap 'rm -f "$status_file"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+# Run "$@" here for at most $limit seconds. Out of time: 124 (137 if it had to be killed).
+# The check runs in the background so that an interrupt (Ctrl-C) stops it too.
+run_here() {
+  if command -v timeout > /dev/null 2>&1; then
+    timeout -k 10 "$limit" "$@" &
+  else # macOS has no timeout: perl stops the check's whole process group at the limit
+    perl -e '
+      use POSIX ();
+      my $limit = shift;
+      my $pid = fork;
+      die "levin-rescue: cannot start $ARGV[0]: $!\n" unless defined $pid;
+      if ($pid == 0) {
+        setpgrp(0, 0);
+        $SIG{$_} = "DEFAULT" for qw(INT QUIT);
+        exec { $ARGV[0] } @ARGV;
+        print STDERR "levin-rescue: cannot run $ARGV[0]: $!\n";
+        POSIX::_exit(127);
+      }
+      setpgrp($pid, $pid);
+      $SIG{$_} = sub { kill $_[0], -$pid } for qw(INT TERM HUP);
+      $SIG{ALRM} = sub {
+        kill "TERM", -$pid;
+        for (1 .. 100) {
+          last if waitpid($pid, POSIX::WNOHANG()) > 0;
+          select undef, undef, undef, 0.1;
+        }
+        kill "KILL", -$pid;
+        POSIX::_exit(124);
+      };
+      alarm $limit;
+      waitpid $pid, 0;
+      exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);
+    ' "$limit" "$@" &
+  fi
+  pid=$!
+  trap 'kill -TERM "$pid" 2> /dev/null; exit 130' INT
+  trap 'kill -TERM "$pid" 2> /dev/null; exit 143' TERM HUP
+  wait "$pid"
+  ran=$?
+  trap 'exit 130' INT
+  trap 'exit 143' TERM HUP
+  return "$ran"
+}
+
+# Run "$@" with Levin as its SAT solver: the option goes before a "--" if there is one
+# (what follows it is passed on to another program).
+with_levin() {
+  added=0
+  for arg in "$@"; do
+    shift
+    if [ "$added" = 0 ] && [ "$arg" = "--" ]; then
+      set -- "$@" "$flag" "$value"
+      added=1
+    fi
+    set -- "$@" "$arg"
+  done
+  if [ "$added" = 0 ]; then
+    set -- "$@" "$flag" "$value"
+  fi
+  LEVIN_STATUS_FILE="$status_file" LEVIN_CLIENT="${LEVIN_CLIENT:-levin-rescue}" "$@"
+}
+
+if [ "$limit" -gt 0 ]; then
+  run_here "$@"
+  status=$?
+  case "$status" in
+    124 | 137) ;;
+    *) exit "$status" ;;
+  esac
+  echo "levin-rescue: no answer here within $limit s; asking Levin" >&2
+fi
+
+with_levin "$@"
+status=$?
+answered="$(grep -c '^answered$' "$status_file")"
+if grep -q '^no answer' "$status_file"; then
+  reason="$(sed -n 's/^no answer: //p' "$status_file" | head -n 1)"
+  echo "levin-rescue: Levin had no answer ($reason); running the check here with no time limit" >&2
+elif [ "$answered" -eq 0 ] && [ "$status" -ne 0 ]; then
+  echo "levin-rescue: the check failed with Levin as its solver before Levin answered;" \
+    "running it here with no time limit" >&2
+else
+  if [ "$answered" -eq 1 ]; then
+    echo "levin-rescue: answered through Levin (1 formula; its job id is in levin.log)" >&2
+  elif [ "$answered" -gt 1 ]; then
+    echo "levin-rescue: answered through Levin ($answered formulas; job ids in levin.log)" >&2
+  fi
+  exit "$status"
+fi
+"$@"
+exit $?

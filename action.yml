@@ -1,0 +1,38 @@
+name: Levin timeout rescue
+description: >-
+  Re-runs CBMC, JBMC and Kani checks that run out of time on the runner, with Levin as
+  their SAT solver. Checks that finish on the runner never leave it.
+author: Matthew Cohen
+branding:
+  icon: check-circle
+  color: blue
+inputs:
+  limit:
+    description: Seconds a check may run on the runner before it is sent to Levin.
+    default: "600"
+  levin-url:
+    description: Levin's address.
+    default: https://mcp.commandersolver.com
+outputs:
+  bin:
+    description: The folder holding levin-rescue and levin-sat (also added to PATH).
+    value: ${{ steps.setup.outputs.bin }}
+runs:
+  using: composite
+  steps:
+    - id: setup
+      shell: bash
+      env:
+        LIMIT: ${{ inputs.limit }}
+        URL: ${{ inputs.levin-url }}
+      run: |
+        case "$LIMIT" in ''|*[!0-9]*) echo "::error::limit must be a whole number of seconds"; exit 1;; esac
+        bin="$GITHUB_ACTION_PATH/bin"
+        chmod +x "$bin/levin-sat" "$bin/levin-rescue"
+        echo "$bin" >> "$GITHUB_PATH"
+        echo "bin=$bin" >> "$GITHUB_OUTPUT"
+        {
+          echo "LEVIN_LIMIT=$LIMIT"
+          echo "LEVIN_URL=$URL"
+          echo "LEVIN_CLIENT=github-action"
+        } >> "$GITHUB_ENV"

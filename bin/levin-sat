@@ -1,0 +1,37 @@
+#!/bin/sh
+# levin-sat: a checker's external SAT solver, answered by Levin.
+#   CBMC, JBMC: --external-sat-solver <path>/levin-sat
+#   Kani:       --solver bin=<full path>/levin-sat
+# It sends only the numbered formula file the checker passes to it.
+#
+#   LEVIN_URL          default https://mcp.commandersolver.com
+#   LEVIN_CLIENT       where the check comes from, sent as a label (default: cli)
+#   LEVIN_STATUS_FILE  if set, "answered" or "no answer: <reason>" is appended to it
+#
+# The answer's first line, which names Levin's job, is kept in ./levin.log and shown on
+# stderr. Without an answer (busy, over the free allowance, unknown, unreachable), Levin's
+# reason goes to stderr and the exit status is 1.
+url="${LEVIN_URL:-https://mcp.commandersolver.com}"
+if [ ! -f "${1:-}" ]; then
+  echo "usage: levin-sat FORMULA.cnf (the checker passes the file)" >&2
+  exit 2
+fi
+answer="$1.answer"
+if curl -sS --fail-with-body --max-time 900 -H 'Content-Type: text/plain' \
+  -H "X-Levin-Client: ${LEVIN_CLIENT:-cli}" \
+  --data-binary @"$1" -o "$answer" "$url/v1/solve"; then
+  head -n 1 "$answer" >> levin.log
+  if grep -Eq '^s (UN)?SATISFIABLE$' "$answer"; then
+    head -n 1 "$answer" | sed 's/^c /levin-sat: /' >&2
+    cat "$answer"
+    rm -f "$answer"
+    if [ -n "${LEVIN_STATUS_FILE:-}" ]; then echo answered >> "$LEVIN_STATUS_FILE"; fi
+    exit 0
+  fi
+fi
+reason="$(head -n 1 "$answer" 2> /dev/null | sed 's/^c //')"
+rm -f "$answer"
+if [ -z "$reason" ]; then reason="no reply from $url"; fi
+echo "levin-sat: no answer from Levin: $reason" >&2
+if [ -n "${LEVIN_STATUS_FILE:-}" ]; then echo "no answer: $reason" >> "$LEVIN_STATUS_FILE"; fi
+exit 1
