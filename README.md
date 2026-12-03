@@ -56,7 +56,8 @@ CBMC, or any step that runs a checker itself:
 ```
 
 Pin `<commit>` to a full commit id. The scripts need `curl`, and `timeout` or `perl` (macOS
-has no `timeout`; perl then keeps the limit). So far they have been tested on Linux only.
+has no `timeout`; perl then keeps the limit). Their tests run on GitHub's Linux and macOS
+runners on every push (`.github/workflows/test.yml`).
 
 ### What it sends, and where
 
