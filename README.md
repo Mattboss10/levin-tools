@@ -5,7 +5,9 @@ are too slow for one machine. It splits the check's SAT formula across many mach
 every piece's answer, and returns a certified answer; your checker then prints its own
 result. Only the numbered SAT formula is sent: no source code, file names or variable names.
 
-This repository has two ways to use it:
+This repository has two ways to use it. (Running AI agents rather than code checkers? See
+[levin-guard](https://github.com/Mattboss10/levin-guard): proof-checked rules for agents' tool
+calls, on the same proof engine.)
 
 - **In CI: `levin-rescue`**, a GitHub Action and a small script. Checks run on your runner
   first; only a check that runs out of time is run again with Levin as its SAT solver.
