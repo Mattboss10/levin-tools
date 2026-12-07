@@ -1,7 +1,5 @@
 name: Levin timeout rescue
-description: >-
-  Re-runs CBMC, JBMC and Kani checks that run out of time on the runner, with Levin as
-  their SAT solver. Checks that finish on the runner never leave it.
+description: Reruns CBMC, JBMC and Kani checks that time out on the runner, with Levin as the SAT solver.
 author: Matthew Cohen
 branding:
   icon: check-circle
