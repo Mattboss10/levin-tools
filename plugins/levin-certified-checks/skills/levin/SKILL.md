@@ -45,7 +45,9 @@ description: Use when a CBMC (C, C++) or Kani (Rust) proof is slow, taking more 
    with the checker's counterexample.
 5. If Levin has no answer (an error about the solver, "s UNKNOWN", over the free allowance,
    or busy), run the check here without the time limit, in the background. Using Levin must
-   never leave the user worse off than not using it.
+   never leave the user worse off than not using it. Over the free allowance, paying per check
+   is another way on, only if the user wants it: read [paying.md](paying.md) in this skill's
+   folder first.
 6. Report the result with the exact command and its bounds (harness, `--unwind`, `-D`
    values): the answer holds for those bounds only.
 7. The job id is on the last line of `./levin.log` (`c levin job <id> ...`), next to

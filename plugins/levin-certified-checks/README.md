@@ -16,9 +16,12 @@ certified answer. Your checker then prints its own result, as it would with a lo
   9-line shell script, `levin-sat`, that Claude saves in your project folder (and shows you)
   for your checker to call as its external SAT solver. Claude never runs anything the server
   sends back; the server's replies are answers to read.
+- **Paying per check, only if you choose it** (`paying.md`, next to the skill): once the free
+  allowance is used up, Claude can save `levin-sat-pay`, a Python script also written out in
+  full, in place of `levin-sat`. It asks you first, and never handles your wallet's key.
 
 The plugin itself contains no scripts or programs: only the MCP server's address, the
-skill, this README and the licence.
+skill (two text files), this README and the licence.
 
 ## What it sends, and where
 
@@ -31,12 +34,31 @@ accident. The script also appends the answer's first line (the job id and outcom
 your machine. Privacy policy: https://mcp.commandersolver.com/privacy. Usage figures:
 https://mcp.commandersolver.com/stats.
 
-Free at launch, within an hourly allowance per client. If Levin is busy or has no answer in
-time, the skill has Claude run the check locally instead.
+Free within an hourly allowance per client (30 checks an hour). If Levin is busy or has no
+answer in time, the skill has Claude run the check locally instead.
+
+## Paying per check (optional)
+
+Beyond the free allowance, a check can be paid for: 0.10 USD in USDC per check that Levin
+answers (sat or unsat), with the x402 protocol. Nothing is charged for "unknown", busy, a
+refused formula or one over the size limit, and `levin-sat-pay` never signs more than
+`LEVIN_MAX_PRICE` (default 0.25 USD) for one check. **For now this runs on Base Sepolia,
+Base's test network, with test USDC, which has no value** (free at https://faucet.circle.com);
+real USDC on Base will replace it, and this README will say so first.
+
+What paying sends and keeps: `levin-sat-pay` sends the same numbered formula, first to
+`/v1/solve`; once the free allowance is used up, to
+`https://mcp.commandersolver.com/v1/solve/paid` with a payment signed by your wallet. The
+wallet's key stays on your machine, in `LEVIN_WALLET_KEY`, which you set yourself; only the
+signature is sent. Levin then sees the wallet's public address, and keeps, for each paid check,
+the job id, the wallet's address, the amount and the transaction. The payment is also public on
+the blockchain. It identifies the wallet, not you. Use a wallet only for this, holding only a few
+dollars.
 
 ## Requirements
 
-CBMC or Kani installed on your machine, and `curl`.
+CBMC or Kani installed on your machine, and `curl`. To pay per check: uv
+(https://docs.astral.sh/uv/) and a wallet (for now holding test USDC on Base Sepolia).
 
 ## Install
 

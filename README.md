@@ -78,7 +78,8 @@ answers for CBMC (C, C++) and Kani (Rust) checks that are too slow for one machi
 sends only the numbered SAT formula your checker produces to Levin. See
 [plugins/levin-certified-checks/README.md](plugins/levin-certified-checks/README.md) for what
 it adds, what it sends and where, and its privacy policy. The plugin does not include the
-scripts in `bin/`.
+scripts in `bin/`. Beyond the free allowance, paying per check is optional (x402; for now on
+Base's test network, with test USDC): see the plugin's README.
 
 ```
 claude plugin marketplace add Mattboss10/levin-tools
@@ -88,7 +89,7 @@ claude plugin install levin-certified-checks@levin-tools
 ## Tests
 
 ```
-uv run --with pytest==9.1.1 --with pyyaml pytest tests -q
+uv run --with pytest==9.1.1 --with pyyaml --with httpx==0.29.0 pytest tests -q
 ```
 
 A stand-in Levin answers the tests; tests that need CBMC and kissat are skipped without them.

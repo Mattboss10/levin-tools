@@ -30,5 +30,5 @@ jobs:
       - name: Tests (a stand-in Levin; CBMC tests are skipped without CBMC)
         shell: bash
         run: |
-          python -m pip install --quiet pytest==9.1.1 pyyaml
+          python -m pip install --quiet pytest==9.1.1 pyyaml httpx==0.29.0
           python -m pytest tests -q -p no:cacheprovider
