@@ -38,7 +38,7 @@ the same formula again, to `https://mcp.commandersolver.com/v1/solve/paid`, with
 Privacy policy: https://mcp.commandersolver.com/privacy. Usage figures:
 https://mcp.commandersolver.com/stats.
 
-Free within an hourly allowance per client (30 checks an hour). If Levin is busy or has no
+Free within a daily allowance per address (10 checks a day). If Levin is busy or has no
 answer in time, the skill has Claude run the check locally instead.
 
 ## Paying (optional)

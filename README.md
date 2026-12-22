@@ -68,7 +68,7 @@ SAT formula file the checker writes to `https://mcp.commandersolver.com/v1/solve
 action's `levin-url` input, or `LEVIN_URL`, changes the address), with one label saying
 where it came from (`github-action`, `levin-rescue` or `cli`). Nothing else: no repository
 name, code or names. The first line of each answer (Levin's job id and outcome) is kept in
-`levin.log` in the folder the check runs from. Free within an hourly allowance per address;
+`levin.log` in the folder the check runs from. Free within 10 checks a day per address;
 beyond it, `levin-sat` goes on only with a key with credits in `LEVIN_KEY` (for a workflow, from
 a repository secret), sent in an `Authorization` header to `/v1/solve/paid`.
 Privacy policy: https://mcp.commandersolver.com/privacy.

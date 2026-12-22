@@ -89,14 +89,14 @@ class FakeLevin:
         job = hashlib.sha256(formula).hexdigest()
         if self.mode == "credits":
             if path == "/v1/solve":
-                return 429, "c over the free allowance of 30 jobs per hour\n"
+                return 429, "c over the free allowance of 10 jobs per day\n"
             if path == "/v1/solve/paid" and authorization == f"Bearer {KEY}":
                 return 200, f"c levin job {job} unsat in 0.1 s\ns UNSATISFIABLE\n"
             return 402, "c unknown key; buy credits at https://mcp.commandersolver.com/pay\n"
         if self.mode == "busy":
             return 503, "c Levin is busy; solve locally or retry shortly\n"
         if self.mode == "allowance":
-            return 429, "c over the free allowance of 30 jobs per hour\n"
+            return 429, "c over the free allowance of 10 jobs per day\n"
         if self.mode == "unknown":
             return 200, f"c levin job {job} unknown in 1.0 s\ns UNKNOWN\n"
         if self.mode == "unsat":
