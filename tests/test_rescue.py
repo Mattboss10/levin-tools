@@ -69,17 +69,30 @@ sys.exit(10)
 '''
 
 
+KEY = "lvn_" + "k" * 43  # the key the stand-in Levin's paid door knows (mode "credits")
+
+
 class FakeLevin:
-    """POST /v1/solve, answering as Levin does: a job line, then the solver's answer."""
+    """POST /v1/solve, answering as Levin does: a job line, then the solver's answer. In mode
+    "credits" the free door is over its allowance and /v1/solve/paid answers for KEY."""
 
     def __init__(self, mode: str) -> None:
         self.mode = mode
         self.requests: list[tuple[str, int]] = []  # (X-Levin-Client label, formula bytes)
+        self.calls: list[tuple[str, str | None]] = []  # (path, Authorization header)
 
-    def answer(self, formula: bytes) -> tuple[int, str]:
+    def answer(
+        self, formula: bytes, path: str = "/v1/solve", authorization: str | None = None
+    ) -> tuple[int, str]:
         if any(line.startswith(b"c") for line in formula.splitlines()):
             return 400, "c comment lines are not accepted: they can name your variables\n"
         job = hashlib.sha256(formula).hexdigest()
+        if self.mode == "credits":
+            if path == "/v1/solve":
+                return 429, "c over the free allowance of 30 jobs per hour\n"
+            if path == "/v1/solve/paid" and authorization == f"Bearer {KEY}":
+                return 200, f"c levin job {job} unsat in 0.1 s\ns UNSATISFIABLE\n"
+            return 402, "c unknown key; buy credits at https://mcp.commandersolver.com/pay\n"
         if self.mode == "busy":
             return 503, "c Levin is busy; solve locally or retry shortly\n"
         if self.mode == "allowance":
@@ -106,7 +119,8 @@ def levin(request: pytest.FixtureRequest) -> Iterator[tuple[str, FakeLevin]]:
         def do_POST(self) -> None:
             body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
             fake.requests.append((self.headers.get("X-Levin-Client", ""), len(body)))
-            status, text = fake.answer(body)
+            fake.calls.append((self.path, self.headers.get("Authorization")))
+            status, text = fake.answer(body, self.path, self.headers.get("Authorization"))
             data = text.encode()
             self.send_response(status)
             self.send_header("Content-Type", "text/plain")

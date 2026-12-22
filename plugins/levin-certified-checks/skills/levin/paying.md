@@ -1,33 +1,50 @@
-# Paying per check (optional)
+# Paying for checks (optional)
 
 Read this only when Levin's free allowance is used up and the user wants to keep using Levin
 rather than run the check here. The allowance is 30 checks an hour per address; beyond it Levin
 answers "over the free allowance" and the checker reports an error about its SAT solver. Paying
 is never needed: without it, run the check here, as step 5 of the skill says.
 
+There are two ways, both only if the user chooses them:
+
+- **Credits (simplest).** The user buys a pack of checks once at
+  https://mcp.commandersolver.com/pay (5 USD for 50 checks, 20 USD for 200) with a browser
+  wallet, and gets a key (`lvn_...`). They put it, themselves, in the environment Claude Code
+  runs in as `LEVIN_KEY` (for example `export LEVIN_KEY=...` in their own terminal before
+  starting Claude Code). Nothing else to install: `levin-sat` (step 3 of the skill) uses the key
+  by itself, and only once the free allowance is used up. Each check Levin answers (sat or
+  unsat) uses one credit; "unknown", busy or a refused formula cost nothing. `levin.log` then
+  shows `c paid with one credit from LEVIN_KEY` just before the job's line. The page shows a
+  key's credits left.
+- **Per check, from a wallet.** `levin-sat-pay` (below) pays 0.10 USD in USDC for each answered
+  check with the x402 protocol, signed by a wallet whose private key the user puts in
+  `LEVIN_WALLET_KEY` themselves. It needs uv.
+
 ## Tell the user first, and ask for their OK
 
-- A paid check costs 0.10 USD in USDC, paid from a crypto wallet with the x402 protocol. It is
-  charged only when Levin answers (sat or unsat): never for "unknown", busy, a refused formula
-  or one over the size limit. `levin-sat-pay` uses the free allowance first and never signs
-  more than `LEVIN_MAX_PRICE` (default 0.25 USD) for one check.
-- For now the paid door runs on Base Sepolia, Base's test network, and takes test USDC, which
-  has no value: it is free at https://faucet.circle.com (choose Base Sepolia). Real USDC on Base
-  will replace it, and this text will say so first.
-- Paying shows Levin the wallet's public address, and each payment is public on the blockchain:
-  it identifies the wallet, not the person. For each paid check Levin keeps the job id, the
-  paying wallet's address, the amount and the transaction. The formula goes exactly as with
-  `levin-sat`: only the numbered formula.
+- A check costs 0.10 USD, as a credit or paid per check, and only when Levin answers (sat or
+  unsat): never for "unknown", busy, a refused formula or one over the size limit.
+  `levin-sat-pay` uses the free allowance first and never signs more than `LEVIN_MAX_PRICE`
+  (default 0.25 USD) for one check.
+- For now both run on Base Sepolia, Base's test network, and take test USDC, which has no
+  value: it is free at https://faucet.circle.com (choose Base Sepolia). Real USDC on Base will
+  replace it, and this text will say so first.
+- Paying shows Levin the paying wallet's public address, and each payment is public on the
+  blockchain: it identifies the wallet, not the person. For a credit pack Levin keeps the
+  payment and a fingerprint of the key, never the key itself; for each check paid per check,
+  the job id, the paying wallet's address, the amount and the transaction. The formula goes
+  exactly as with `levin-sat`: only the numbered formula.
 
 ## What the user does, not you
 
+- Buying credits happens on the page, in the user's own browser and wallet.
 - Use a wallet only for this, holding only a few dollars (for now, test USDC on Base Sepolia).
-- Put its private key, themselves, in the environment Claude Code runs in, as
-  `LEVIN_WALLET_KEY` (for example `export LEVIN_WALLET_KEY=...` in their own terminal before
-  starting Claude Code).
+- Put the key, themselves, in the environment Claude Code runs in: `LEVIN_KEY` for credits,
+  `LEVIN_WALLET_KEY` (a wallet's private key) for paying per check.
 
-Never ask for the key, print it, write it to a file or put it in a command. If the user pastes
-a key into the chat, tell them to treat that wallet as exposed and use a new one.
+Never ask for either key, print it, write it to a file or put it in a command. If the user
+pastes one into the chat, tell them: anyone who sees a credits key can spend its credits, and
+a wallet whose private key was pasted should be treated as exposed and replaced.
 
 ## Setting up levin-sat-pay
 

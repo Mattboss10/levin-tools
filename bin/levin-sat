@@ -6,32 +6,48 @@
 #
 #   LEVIN_URL          default https://mcp.commandersolver.com
 #   LEVIN_CLIENT       where the check comes from, sent as a label (default: cli)
+#   LEVIN_KEY          a key with credits, bought at <LEVIN_URL>/pay. Used only once the free
+#                      allowance is used up: the check is asked again at Levin's paid door,
+#                      for one credit if Levin answers. The key goes to curl on its standard
+#                      input, never on a command line.
 #   LEVIN_STATUS_FILE  if set, "answered" or "no answer: <reason>" is appended to it
 #
-# The answer's first line, which names Levin's job, is kept in ./levin.log and shown on
-# stderr. Without an answer (busy, over the free allowance, unknown, unreachable), Levin's
-# reason goes to stderr and the exit status is 1.
+# The answer's first line, which names Levin's job, is kept in ./levin.log (after a line
+# saying so, when a credit paid for it) and shown on stderr. Without an answer (busy, over the
+# free allowance, unknown, unreachable), Levin's reason goes to stderr and the exit status is 1.
 url="${LEVIN_URL:-https://mcp.commandersolver.com}"
 if [ ! -f "${1:-}" ]; then
   echo "usage: levin-sat FORMULA.cnf (the checker passes the file)" >&2
   exit 2
 fi
+formula="$1"
 answer="$1.answer"
-if curl -sS --fail-with-body --max-time 900 -H 'Content-Type: text/plain' \
-  -H "X-Levin-Client: ${LEVIN_CLIENT:-cli}" \
-  --data-binary @"$1" -o "$answer" "$url/v1/solve"; then
+post() { # post PATH: the formula to Levin, with any extra header lines read from stdin
+  curl -sS --max-time 900 -H @- -H 'Content-Type: text/plain' \
+    -H "X-Levin-Client: ${LEVIN_CLIENT:-cli}" -w '%{http_code}' \
+    --data-binary @"$formula" -o "$answer" "$url$1"
+}
+code="$(post /v1/solve < /dev/null)"
+paid=""
+if [ "$code" = 429 ] && [ -n "${LEVIN_KEY:-}" ]; then
+  code="$(printf 'Authorization: Bearer %s\n' "$LEVIN_KEY" | post /v1/solve/paid)"
+  paid=yes
+fi
+if [ "$code" = 200 ] && grep -Eq '^s (UN)?SATISFIABLE$' "$answer"; then
+  if [ -n "$paid" ]; then echo "c paid with one credit from LEVIN_KEY" >> levin.log; fi
   head -n 1 "$answer" >> levin.log
-  if grep -Eq '^s (UN)?SATISFIABLE$' "$answer"; then
-    head -n 1 "$answer" | sed 's/^c /levin-sat: /' >&2
-    cat "$answer"
-    rm -f "$answer"
-    if [ -n "${LEVIN_STATUS_FILE:-}" ]; then echo answered >> "$LEVIN_STATUS_FILE"; fi
-    exit 0
-  fi
+  head -n 1 "$answer" | sed 's/^c /levin-sat: /' >&2
+  cat "$answer"
+  rm -f "$answer"
+  if [ -n "${LEVIN_STATUS_FILE:-}" ]; then echo answered >> "$LEVIN_STATUS_FILE"; fi
+  exit 0
 fi
 reason="$(head -n 1 "$answer" 2> /dev/null | sed 's/^c //')"
 rm -f "$answer"
 if [ -z "$reason" ]; then reason="no reply from $url"; fi
 echo "levin-sat: no answer from Levin: $reason" >&2
+if [ "$code" = 429 ] && [ -z "$paid" ]; then
+  echo "levin-sat: to go on, a key with credits from $url/pay in LEVIN_KEY" >&2
+fi
 if [ -n "${LEVIN_STATUS_FILE:-}" ]; then echo "no answer: $reason" >> "$LEVIN_STATUS_FILE"; fi
 exit 1

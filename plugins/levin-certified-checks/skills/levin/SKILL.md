@@ -16,15 +16,26 @@ description: Use when a CBMC (C, C++) or Kani (Rust) proof is slow, taking more 
    text below there as `levin-sat`, with nothing added or changed, and run
    `chmod +x levin-sat`. Show the user the file you saved. It is the checker's external SAT
    solver: it posts the formula file the checker gives it to Levin, keeps the answer's
-   first line (the job id) in `levin.log`, and prints the answer for the checker.
+   first line (the job id) in `levin.log`, and prints the answer for the checker. Once the
+   free allowance is used up, and only if the user has put a key with credits in `LEVIN_KEY`
+   themselves, it asks again at Levin's paid door with that key (see step 5).
 
    ```sh
    #!/bin/sh
    # levin-sat: the checker's external SAT solver, answered by Levin.
-   # It sends only the numbered formula file the checker passes to it.
-   curl -sS --fail-with-body --max-time 900 -H 'Content-Type: text/plain' \
-     --data-binary @"$1" -o "$1.answer" 'https://mcp.commandersolver.com/v1/solve' \
-     || { cat "$1.answer" 2>/dev/null; rm -f "$1.answer"; exit 1; }
+   # It sends only the numbered formula file the checker passes to it. Over the free
+   # allowance, a key with credits in LEVIN_KEY (bought at mcp.commandersolver.com/pay)
+   # pays one credit per answer; the key goes to curl on stdin, never on a command line.
+   url='https://mcp.commandersolver.com'
+   code=$(curl -sS --max-time 900 -H 'Content-Type: text/plain' -w '%{http_code}' \
+     --data-binary @"$1" -o "$1.answer" "$url/v1/solve")
+   if [ "$code" = 429 ] && [ -n "$LEVIN_KEY" ]; then
+     code=$(printf 'Authorization: Bearer %s\n' "$LEVIN_KEY" | curl -sS --max-time 900 \
+       -H @- -H 'Content-Type: text/plain' -w '%{http_code}' \
+       --data-binary @"$1" -o "$1.answer" "$url/v1/solve/paid")
+     [ "$code" = 200 ] && echo 'c paid with one credit from LEVIN_KEY' >> levin.log
+   fi
+   [ "$code" = 200 ] || { cat "$1.answer" 2>/dev/null; rm -f "$1.answer"; exit 1; }
    head -n 1 "$1.answer" >> levin.log
    cat "$1.answer"
    rm -f "$1.answer"
@@ -45,9 +56,9 @@ description: Use when a CBMC (C, C++) or Kani (Rust) proof is slow, taking more 
    with the checker's counterexample.
 5. If Levin has no answer (an error about the solver, "s UNKNOWN", over the free allowance,
    or busy), run the check here without the time limit, in the background. Using Levin must
-   never leave the user worse off than not using it. Over the free allowance, paying per check
-   is another way on, only if the user wants it: read [paying.md](paying.md) in this skill's
-   folder first.
+   never leave the user worse off than not using it. Over the free allowance, credits or paying
+   per check are other ways on, only if the user wants them: read [paying.md](paying.md) in this
+   skill's folder first.
 6. Report the result with the exact command and its bounds (harness, `--unwind`, `-D`
    values): the answer holds for those bounds only.
 7. The job id is on the last line of `./levin.log` (`c levin job <id> ...`), next to
