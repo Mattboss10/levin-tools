@@ -45,9 +45,8 @@ answer in time, the skill has Claude run the check locally instead.
 
 Beyond the free allowance, a check can be paid for: 0.10 USD in USDC per check that Levin
 answers (sat or unsat), from credits or per check. Nothing is charged for "unknown", busy, a
-refused formula or one over the size limit. **For now both run on Base Sepolia, Base's test
-network, with test USDC, which has no value** (free at https://faucet.circle.com); real USDC on
-Base will replace it, and this README will say so first.
+refused formula or one over the size limit. **Payments are in real USDC on Base, Base's main
+network.** Keys bought earlier with test USDC, on Base's test network, no longer work.
 
 **Credits:** buy a pack once at https://mcp.commandersolver.com/pay (5 USD for 50 checks, 20 USD
 for 200) with a browser wallet, and put the key you get in `LEVIN_KEY` before starting Claude
@@ -68,9 +67,9 @@ dollars.
 
 ## Requirements
 
-CBMC or Kani installed on your machine, and `curl`. To buy credits: a browser wallet (for now
-holding test USDC on Base Sepolia). To pay per check: uv (https://docs.astral.sh/uv/) and a
-wallet.
+CBMC or Kani installed on your machine, and `curl`. To buy credits: a browser wallet holding
+USDC on Base. To pay per check: uv (https://docs.astral.sh/uv/) and a wallet holding USDC on
+Base.
 
 ## Install
 

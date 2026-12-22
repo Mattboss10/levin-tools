@@ -81,8 +81,8 @@ sends only the numbered SAT formula your checker produces to Levin. See
 [plugins/levin-certified-checks/README.md](plugins/levin-certified-checks/README.md) for what
 it adds, what it sends and where, and its privacy policy. The plugin does not include the
 scripts in `bin/`. Beyond the free allowance, paying is optional: credits from
-https://mcp.commandersolver.com/pay in `LEVIN_KEY`, or per check (x402; for now both on Base's
-test network, with test USDC): see the plugin's README.
+https://mcp.commandersolver.com/pay in `LEVIN_KEY`, or per check (x402), both in USDC on Base:
+see the plugin's README.
 
 ```
 claude plugin marketplace add Mattboss10/levin-tools

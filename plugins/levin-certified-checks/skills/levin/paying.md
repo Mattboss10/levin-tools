@@ -26,9 +26,8 @@ There are two ways, both only if the user chooses them:
   unsat): never for "unknown", busy, a refused formula or one over the size limit.
   `levin-sat-pay` uses the free allowance first and never signs more than `LEVIN_MAX_PRICE`
   (default 0.25 USD) for one check.
-- For now both run on Base Sepolia, Base's test network, and take test USDC, which has no
-  value: it is free at https://faucet.circle.com (choose Base Sepolia). Real USDC on Base will
-  replace it, and this text will say so first.
+- Both are paid in USDC on Base, Base's main network: real money. Keys bought earlier with
+  test USDC, on Base's test network, no longer work.
 - Paying shows Levin the paying wallet's public address, and each payment is public on the
   blockchain: it identifies the wallet, not the person. For a credit pack Levin keeps the
   payment and a fingerprint of the key, never the key itself; for each check paid per check,
@@ -38,7 +37,7 @@ There are two ways, both only if the user chooses them:
 ## What the user does, not you
 
 - Buying credits happens on the page, in the user's own browser and wallet.
-- Use a wallet only for this, holding only a few dollars (for now, test USDC on Base Sepolia).
+- Use a wallet only for this, holding only a few dollars of USDC on Base.
 - Put the key, themselves, in the environment Claude Code runs in: `LEVIN_KEY` for credits,
   `LEVIN_WALLET_KEY` (a wallet's private key) for paying per check.
 
