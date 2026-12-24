@@ -10,8 +10,8 @@ are never needed: without them, run the check here, as step 5 of the skill says.
 
 - The user buys a key with credits (`lvn_...`) themselves at https://mcp.commandersolver.com/pay,
   which shows the prices and how to pay. This plugin never buys, pays or signs anything.
-- The user puts the key, themselves, in the environment Claude Code runs in as `LEVIN_KEY` (for
-  example `export LEVIN_KEY=...` in their own terminal before starting Claude Code).
+- The user puts the key, themselves, in the environment Claude Code runs in as `LEVIN_KEY`, in
+  their own terminal before starting Claude Code.
 - Nothing else to install: `levin-sat` (step 3 of the skill) uses the key by itself, and only
   once the free allowance is used up. Each check Levin answers (sat or unsat) uses one credit;
   "unknown", busy or a refused formula cost nothing. `levin.log` then shows

@@ -32,7 +32,7 @@ description: Use when a CBMC (C, C++), JBMC (Java) or Kani (Rust) proof is slow,
    code=$(curl -sS --max-time 900 -H 'Content-Type: text/plain' -w '%{http_code}' \
      --data-binary @"$1" -o "$1.answer" "$url/v1/solve")
    if [ "$code" = 429 ] && [ -n "$LEVIN_KEY" ]; then
-     code=$(printf 'Authorization: Bearer %s\n' "$LEVIN_KEY" | curl -sS --max-time 900 \
+     code=$(echo "Authorization: Bearer $LEVIN_KEY" | curl -sS --max-time 900 \
        -H @- -H 'Content-Type: text/plain' -w '%{http_code}' \
        --data-binary @"$1" -o "$1.answer" "$url/v1/solve/paid")
      [ "$code" = 200 ] && echo 'c paid with one credit from LEVIN_KEY' >> levin.log

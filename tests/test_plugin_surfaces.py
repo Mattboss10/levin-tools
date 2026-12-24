@@ -98,3 +98,14 @@ def test_the_plugin_never_handles_cryptocurrency() -> None:
             text = path.read_text(errors="replace").lower()
             for word in CRYPTO:
                 assert word not in text, f"{path.relative_to(ROOT)} mentions {word!r}"
+
+
+def test_the_plugin_text_holds_only_the_commands_it_needs() -> None:
+    """Claude's plugin directory refuses plugin text with install steps, shell commands,
+    variables or character codes unless the plugin needs them (0.5.0, 2026-12-24). The checks
+    need the checker commands and levin-sat; nothing else in the plugin carries commands."""
+    readme = (PLUGIN / "README.md").read_text()
+    assert "```" not in readme and "claude plugin" not in readme
+    assert "export " not in (PLUGIN / "skills" / "levin" / "paying.md").read_text()
+    script = SKILL.read_text().split("```sh\n", 1)[1].split("```", 1)[0]
+    assert "printf" not in script and "\\n" not in script  # no character codes

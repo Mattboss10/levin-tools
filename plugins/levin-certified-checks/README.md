@@ -63,10 +63,8 @@ CBMC, JBMC or Kani installed on your machine, and `curl`.
 
 ## Install
 
-```
-claude plugin marketplace add Mattboss10/levin-tools
-claude plugin install levin-certified-checks@levin-tools
-```
+In Claude Code, from Claude's plugin directory, or from this repository as a plugin marketplace:
+the repository's front page gives the two steps.
 
 ## License
 
