@@ -3,7 +3,7 @@ serves (CBMC, JBMC and Kani, as README.md, action.yml and bin/ already say), a c
 in the skill, the MCP server's four tools in the plugin's README (as the live server listed
 them on 2026-12-24), and the length of the script the README promises.
 
-Run: uv run --with pytest==9.1.1 --with pyyaml --with httpx==0.29.0 pytest tests -q"""
+Run: uv run --with pytest==9.1.1 --with pyyaml pytest tests -q"""
 
 import json
 from pathlib import Path
@@ -13,6 +13,10 @@ PLUGIN = ROOT / "plugins" / "levin-certified-checks"
 SKILL = PLUGIN / "skills" / "levin" / "SKILL.md"
 CHECKERS = ("CBMC", "JBMC", "Kani")
 TOOLS = ("levin_try", "levin_bug_hunt", "levin_setup", "levin_job")
+# Claude's plugin directory refuses a plugin that prepares, signs or sends a cryptocurrency
+# transaction, even after the user's OK (it refused 0.4.2 on 2026-12-23 for levin-sat-pay).
+CRYPTO = ("usdc", "wallet", "x402", "levin-sat-pay", "levin_wallet_key", "eth_account",
+          "private key", "transferwithauthorization", "blockchain")
 
 
 def skill_description() -> str:
@@ -84,3 +88,13 @@ def test_the_readme_gives_the_scripts_length() -> None:
     block = SKILL.read_text().split("```sh\n", 1)[1].split("```", 1)[0]
     lines = len(block.splitlines())
     assert f"{lines}-line shell script" in (PLUGIN / "README.md").read_text()
+
+
+def test_the_plugin_never_handles_cryptocurrency() -> None:
+    """Credits are bought on Levin's own page; the plugin only passes the user's key on, and
+    has no step that prepares, signs or sends a payment."""
+    for path in sorted(PLUGIN.rglob("*")):
+        if path.is_file():
+            text = path.read_text(errors="replace").lower()
+            for word in CRYPTO:
+                assert word not in text, f"{path.relative_to(ROOT)} mentions {word!r}"

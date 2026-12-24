@@ -3,7 +3,7 @@ LEVIN_KEY only once the free allowance is used up, at Levin's paid door, with th
 Authorization header that curl reads from its standard input, never from a command line; a
 check paid with a credit is marked in levin.log just before the job's line, which stays last.
 
-Run: uv run --with pytest==9.1.1 --with pyyaml --with httpx==0.29.0 pytest tests -q"""
+Run: uv run --with pytest==9.1.1 --with pyyaml pytest tests -q"""
 
 import os
 import shutil
@@ -225,5 +225,5 @@ def test_the_skills_levin_sat_without_a_reply_says_so(tmp_path: Path) -> None:
 def test_agents_are_told_to_leave_keys_to_the_user() -> None:
     paying = (SKILL / "levin" / "paying.md").read_text()
     assert "https://mcp.commandersolver.com/pay" in paying
-    assert "Never ask for either key, print it, write it to a file or put it in a command" in paying
+    assert "Never ask for the key, print it, write it to a file or put it in a command" in paying
     assert "LEVIN_KEY" in (SKILL / "levin" / "SKILL.md").read_text()

@@ -20,10 +20,10 @@ solver.
   27-line shell script, `levin-sat`, that Claude saves in your project folder (and shows you)
   for your checker to call as its external SAT solver. Claude never runs anything the server
   sends back; the server's replies are answers to read.
-- **Paying, only if you choose it** (`paying.md`, next to the skill): once the free allowance is
-  used up, a key with credits that you put in `LEVIN_KEY` yourself is used by `levin-sat` as it
-  is; or Claude can save `levin-sat-pay`, a Python script also written out in full, to pay per
-  check from a wallet. Claude asks you first, and never handles your keys.
+- **Credits, only if you choose them** (`paying.md`, next to the skill): once the free allowance
+  is used up, a key with credits that you buy yourself at https://mcp.commandersolver.com/pay and
+  put in `LEVIN_KEY` is used by `levin-sat` as it is. Claude asks you first and never handles
+  your key. The plugin never buys, pays or signs anything.
 
 The plugin itself contains no scripts or programs: only the MCP server's address, the
 skill (two text files), this README and the licence.
@@ -46,35 +46,20 @@ https://mcp.commandersolver.com/stats.
 Free within a daily allowance per address (10 checks a day). If Levin is busy or has no
 answer in time, the skill has Claude run the check locally instead.
 
-## Paying (optional)
+## Credits (optional)
 
-Beyond the free allowance, a check can be paid for: 0.10 USD in USDC per check that Levin
-answers (sat or unsat), from credits or per check. Nothing is charged for "unknown", busy, a
-refused formula or one over the size limit. **Payments are in real USDC on Base, Base's main
-network.** Keys bought earlier with test USDC, on Base's test network, no longer work.
-
-**Credits:** buy a pack once at https://mcp.commandersolver.com/pay (5 USD for 50 checks, 20 USD
-for 200) with a browser wallet, and put the key you get in `LEVIN_KEY` before starting Claude
-Code. `levin-sat` then uses it by itself once the free allowance is used up, one credit per
-answered check. Buying shows Levin the paying wallet's public address; Levin keeps the payment
-and a fingerprint of the key, never the key. Anyone who has the key can spend its credits, so
-keep it as you would a password.
-
-**Per check:** `levin-sat-pay` pays each answered check with the x402 protocol and never signs
-more than `LEVIN_MAX_PRICE` (default 0.25 USD) for one check. It sends the same numbered
-formula, first to `/v1/solve`; once the free allowance is used up, to
-`https://mcp.commandersolver.com/v1/solve/paid` with a payment signed by your wallet. The
-wallet's key stays on your machine, in `LEVIN_WALLET_KEY`, which you set yourself; only the
-signature is sent. Levin then sees the wallet's public address, and keeps, for each paid check,
-the job id, the wallet's address, the amount and the transaction. The payment is also public on
-the blockchain. It identifies the wallet, not you. Use a wallet only for this, holding only a few
-dollars.
+Beyond the free allowance, a check can be paid for with a credit: 0.10 USD for each check Levin
+answers (sat or unsat), in packs of 50 or 200 bought once at https://mcp.commandersolver.com/pay,
+which shows how to pay and what paying shares. Nothing is charged for "unknown", busy, a refused
+formula or one over the size limit. Put the key you get in `LEVIN_KEY` before starting Claude
+Code: `levin-sat` then uses it by itself once the free allowance is used up, one credit per
+answered check. Levin keeps a fingerprint of the key, never the key. Anyone who has the key can
+spend its credits, so keep it as you would a password. Buying happens on that page; this plugin
+never makes or signs a payment.
 
 ## Requirements
 
-CBMC, JBMC or Kani installed on your machine, and `curl`. To buy credits: a browser wallet holding
-USDC on Base. To pay per check: uv (https://docs.astral.sh/uv/) and a wallet holding USDC on
-Base.
+CBMC, JBMC or Kani installed on your machine, and `curl`.
 
 ## Install
 

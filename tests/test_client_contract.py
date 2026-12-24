@@ -1,5 +1,5 @@
-"""One contract for every copy of Levin's client: bin/levin-sat, the levin-sat the skill writes
-out (SKILL.md) and levin-sat-pay (paying.md). For each reply of the stand-in Levin:
+"""One contract for both copies of Levin's client: bin/levin-sat and the levin-sat the skill
+writes out (SKILL.md). For each reply of the stand-in Levin:
 
 1. stdout holds Levin's answer (with its `s` line) or nothing: never an error the checker
    could read as solver output;
@@ -11,22 +11,18 @@ out (SKILL.md) and levin-sat-pay (paying.md). For each reply of the stand-in Lev
    skill tells the agent to look.
 
 Allowed differences: only bin/levin-sat sends a client label, reads LEVIN_URL and writes a
-status file (for levin-rescue); bin/levin-sat counts "unknown" as no answer; credits keys
-(LEVIN_KEY) are for bin/levin-sat and the skill's copy, wallet payments for levin-sat-pay.
+status file (for levin-rescue); bin/levin-sat counts "unknown" as no answer.
 
-Run: uv run --with pytest==9.1.1 --with pyyaml --with httpx==0.29.0 pytest tests -q"""
+Run: uv run --with pytest==9.1.1 --with pyyaml pytest tests -q"""
 
-import importlib.util
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 from test_keys import skill_script
-from test_pay import script as pay_script
 from test_rescue import KEY, SAT, FakeLevin, closed_address, environment, levin  # noqa: F401
 
-CLIENTS = ("bin", "skill", "pay")
+CLIENTS = ("bin", "skill")
 REASONS = {
     "unknown": "unknown",
     "busy": "Levin is busy",
@@ -45,15 +41,11 @@ def run_client(
     formula.write_text("p cnf 1 2\n1 0\n-1 0\n")
     if client == "bin":
         argv = [str(SAT), str(formula)]
-    elif client == "skill":
+    else:
         saved = tmp_path / "levin-sat"
         saved.write_text(skill_script(url))
         saved.chmod(0o755)
         argv = [str(saved), str(formula)]
-    else:
-        saved = tmp_path / "levin-sat-pay"
-        saved.write_text(pay_script())
-        argv = [sys.executable, str(saved), str(formula)]
     return subprocess.run(
         argv,
         check=False,
@@ -66,17 +58,11 @@ def run_client(
 
 
 def cases() -> list[object]:
-    out = []
-    for client in CLIENTS:
-        for mode in MODES:
-            marks = []
-            if client == "pay" and mode in ("credits", "unknown-key"):
-                continue  # levin-sat-pay pays from a wallet, not with credits keys
-            if client == "pay" and importlib.util.find_spec("httpx") is None:
-                marks.append(pytest.mark.skip(reason="levin-sat-pay needs httpx"))
-            fake = FAKE_MODE.get(mode, mode)
-            out.append(pytest.param(client, mode, fake, marks=marks, id=f"{client}-{mode}"))
-    return out
+    return [
+        pytest.param(client, mode, FAKE_MODE.get(mode, mode), id=f"{client}-{mode}")
+        for client in CLIENTS
+        for mode in MODES
+    ]
 
 
 @pytest.mark.parametrize(("client", "mode", "levin"), cases(), indirect=["levin"])

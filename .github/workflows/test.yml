@@ -42,5 +42,5 @@ jobs:
       - name: Tests (a stand-in Levin; tests with real checkers are skipped without them)
         shell: bash
         run: |
-          python -m pip install --quiet pytest==9.1.1 pyyaml httpx==0.29.0
+          python -m pip install --quiet pytest==9.1.1 pyyaml
           python -m pytest tests -q -rs -p no:cacheprovider

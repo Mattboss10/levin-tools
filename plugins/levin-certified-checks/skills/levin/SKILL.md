@@ -67,9 +67,9 @@ description: Use when a CBMC (C, C++), JBMC (Java) or Kani (Rust) proof is slow,
 5. If Levin has no answer, the checker reports an error about its SAT solver, and the last
    line of `./levin.log` says why: "over the free allowance", "busy", "unknown" or another
    reason. Then run the check here without the time limit, in the background. Using Levin
-   must never leave the user worse off than not using it. Over the free allowance, credits
-   or paying per check are other ways on, only if the user wants them: read
-   [paying.md](paying.md) in this skill's folder first.
+   must never leave the user worse off than not using it. Over the free allowance, a key with
+   credits is another way on, only if the user wants one: read [paying.md](paying.md) in this
+   skill's folder first.
 6. Report the result with the exact command and its bounds (harness, `--unwind`, `-D`
    values): the answer holds for those bounds only.
 7. After an answer, the job id is on the last line of `./levin.log` (`c levin job <id> ...`),

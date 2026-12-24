@@ -80,9 +80,8 @@ answers for CBMC (C, C++), JBMC (Java) and Kani (Rust) checks that are too slow 
 machine. The plugin sends only the numbered SAT formula your checker produces to Levin. See
 [plugins/levin-certified-checks/README.md](plugins/levin-certified-checks/README.md) for what
 it adds, what it sends and where, and its privacy policy. The plugin does not include the
-scripts in `bin/`. Beyond the free allowance, paying is optional: credits from
-https://mcp.commandersolver.com/pay in `LEVIN_KEY`, or per check (x402), both in USDC on Base:
-see the plugin's README.
+scripts in `bin/`. Beyond the free allowance, credits are optional: a key from
+https://mcp.commandersolver.com/pay in `LEVIN_KEY` (see the plugin's README).
 
 ```
 claude plugin marketplace add Mattboss10/levin-tools
@@ -95,7 +94,7 @@ nothing to install and nothing of yours sent.
 ## Tests
 
 ```
-uv run --with pytest==9.1.1 --with pyyaml --with httpx==0.29.0 pytest tests -q
+uv run --with pytest==9.1.1 --with pyyaml pytest tests -q
 ```
 
 A stand-in Levin answers the tests; tests that need CBMC, JBMC (with javac) or kissat are

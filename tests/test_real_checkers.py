@@ -4,7 +4,7 @@ checker's own output and as the last line of levin.log (step 5). The stand-in Le
 replies stand for Levin's engine, so no solver is needed. Skipped without the checkers;
 GitHub's Linux runner installs CBMC and JBMC 6.11.0 (.github/workflows/test.yml).
 
-Run: uv run --with pytest==9.1.1 --with pyyaml --with httpx==0.29.0 pytest tests -q"""
+Run: uv run --with pytest==9.1.1 --with pyyaml pytest tests -q"""
 
 import shutil
 import subprocess
