@@ -11,7 +11,15 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from test_rescue import KEY, SAT, FakeLevin, environment, levin, levin_sat  # noqa: F401
+from test_rescue import (  # noqa: F401 (levin is a fixture)
+    KEY,
+    SAT,
+    FakeLevin,
+    closed_address,
+    environment,
+    levin,
+    levin_sat,
+)
 
 SKILL = Path(__file__).resolve().parents[1] / "plugins" / "levin-certified-checks" / "skills"
 PAID = ("/v1/solve/paid", f"Bearer {KEY}")
@@ -168,16 +176,50 @@ def test_the_skills_levin_sat_keeps_the_key_while_the_free_door_answers(
     assert log_lines(tmp_path) == [done.stdout.splitlines()[0]]
 
 
-@pytest.mark.parametrize("levin", ["allowance", "busy"], indirect=True)
-def test_the_skills_levin_sat_without_an_answer_fails(
-    tmp_path: Path, levin: tuple[str, FakeLevin]
+@pytest.mark.parametrize(
+    ("levin", "reason", "hint"),
+    [
+        ("allowance", "over the free allowance of 10 jobs per day", True),
+        ("busy", "Levin is busy; solve locally or retry shortly", False),
+    ],
+    indirect=["levin"],
+)
+def test_the_skills_levin_sat_without_an_answer_says_why(
+    tmp_path: Path, levin: tuple[str, FakeLevin], reason: str, hint: bool
 ) -> None:
+    """The agent reads the reason where step 5 of the skill sends it (the last line of
+    levin.log) and in the checker's output (stderr); the checker reads nothing on stdout."""
     url, fake = levin
     done = run_skill_script(tmp_path, url)
     assert done.returncode == 1
+    assert done.stdout == ""  # nothing the checker could mistake for an answer
     assert fake.calls == [FREE]
-    assert not (tmp_path / "levin.log").exists()
+    line = f"c no answer from Levin: {reason}"
+    assert log_lines(tmp_path) == [line]
+    assert line in done.stderr.splitlines()
+    assert (f"a key with credits from {url}/pay in LEVIN_KEY" in done.stderr) is hint
     assert not list(tmp_path.glob("*.answer"))
+
+
+@pytest.mark.parametrize("levin", ["credits"], indirect=True)
+def test_the_skills_levin_sat_with_an_unknown_key_says_why(
+    tmp_path: Path, levin: tuple[str, FakeLevin]
+) -> None:
+    url, fake = levin
+    done = run_skill_script(tmp_path, url, LEVIN_KEY="lvn_" + "x" * 43)
+    assert done.returncode == 1
+    assert done.stdout == ""
+    assert log_lines(tmp_path)[-1].startswith("c no answer from Levin: unknown key")
+    assert "paid with one credit" not in (tmp_path / "levin.log").read_text()
+    assert "a key with credits from" not in done.stderr  # the user already has a key
+
+
+def test_the_skills_levin_sat_without_a_reply_says_so(tmp_path: Path) -> None:
+    url = closed_address()
+    done = run_skill_script(tmp_path, url)
+    assert done.returncode == 1
+    assert done.stdout == ""
+    assert log_lines(tmp_path) == ["c no answer from Levin: no reply (HTTP 000)"]
 
 
 def test_agents_are_told_to_leave_keys_to_the_user() -> None:

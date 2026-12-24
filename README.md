@@ -76,8 +76,8 @@ Privacy policy: https://mcp.commandersolver.com/privacy.
 ## In Claude Code: the levin-certified-checks plugin
 
 A Claude Code plugin marketplace with one plugin, **levin-certified-checks**: fast, certified
-answers for CBMC (C, C++) and Kani (Rust) checks that are too slow for one machine. The plugin
-sends only the numbered SAT formula your checker produces to Levin. See
+answers for CBMC (C, C++), JBMC (Java) and Kani (Rust) checks that are too slow for one
+machine. The plugin sends only the numbered SAT formula your checker produces to Levin. See
 [plugins/levin-certified-checks/README.md](plugins/levin-certified-checks/README.md) for what
 it adds, what it sends and where, and its privacy policy. The plugin does not include the
 scripts in `bin/`. Beyond the free allowance, paying is optional: credits from
@@ -89,12 +89,16 @@ claude plugin marketplace add Mattboss10/levin-tools
 claude plugin install levin-certified-checks@levin-tools
 ```
 
+Then ask Claude to call the `levin_try` tool: a real certified check in 20 to 40 seconds, with
+nothing to install and nothing of yours sent.
+
 ## Tests
 
 ```
 uv run --with pytest==9.1.1 --with pyyaml --with httpx==0.29.0 pytest tests -q
 ```
 
-A stand-in Levin answers the tests; tests that need CBMC and kissat are skipped without them.
+A stand-in Levin answers the tests; tests that need CBMC, JBMC (with javac) or kissat are
+skipped without them. GitHub's Linux runner installs CBMC and JBMC 6.11.0 for them.
 
 MIT licensed.

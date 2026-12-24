@@ -4,7 +4,7 @@
     "name": "Matthew Cohen",
     "url": "https://mcp.commandersolver.com"
   },
-  "description": "Levin: fast, certified answers for CBMC and Kani checks too slow for one machine",
+  "description": "Levin: fast, certified answers for CBMC, JBMC and Kani checks too slow for one machine",
   "plugins": [
     {
       "name": "levin-certified-checks",
@@ -13,12 +13,14 @@
       "tags": [
         "formal-verification",
         "cbmc",
+        "jbmc",
         "kani",
         "rust",
+        "java",
         "c",
         "sat"
       ],
-      "description": "Fast, certified answers for CBMC and Kani checks too slow for one machine"
+      "description": "Fast, certified answers for CBMC, JBMC and Kani checks too slow for one machine"
     }
   ]
 }

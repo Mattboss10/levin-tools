@@ -2,8 +2,9 @@
 
 Read this only when Levin's free allowance is used up and the user wants to keep using Levin
 rather than run the check here. The allowance is 10 checks a day per address; beyond it Levin
-answers "over the free allowance" and the checker reports an error about its SAT solver. Paying
-is never needed: without it, run the check here, as step 5 of the skill says.
+answers "over the free allowance", the checker reports an error about its SAT solver, and the
+last line of `levin.log` reads `c no answer from Levin: over the free allowance ...`. Paying is
+never needed: without it, run the check here, as step 5 of the skill says.
 
 There are two ways, both only if the user chooses them:
 

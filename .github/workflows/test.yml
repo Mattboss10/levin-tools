@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -24,11 +24,23 @@ jobs:
           test "$LEVIN_LIMIT" = 7 && test "$LEVIN_URL" = http://127.0.0.1:9
           test "$LEVIN_CLIENT" = github-action
           if command -v timeout; then echo "timeout keeps the limit"; else echo "perl keeps the limit"; fi
+      - name: CBMC and JBMC 6.11.0 for the tests with real checkers (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          deb="$RUNNER_TEMP/cbmc.deb"
+          curl -fsSL -o "$deb" \
+            https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/ubuntu-24.04-cbmc-6.11.0-Linux.deb
+          echo "b3721aa541038384d7801ea3aeabbcddc3e8845ac8f1cbff637cf8dec7481ac8  $deb" | sha256sum -c -
+          sudo apt-get update -q
+          sudo apt-get install -y -q "$deb"
+          cbmc --version && jbmc --version
+          javac -version || echo "no javac: the JBMC tests will be skipped"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Tests (a stand-in Levin; CBMC tests are skipped without CBMC)
+      - name: Tests (a stand-in Levin; tests with real checkers are skipped without them)
         shell: bash
         run: |
           python -m pip install --quiet pytest==9.1.1 pyyaml httpx==0.29.0
-          python -m pytest tests -q -p no:cacheprovider
+          python -m pytest tests -q -rs -p no:cacheprovider

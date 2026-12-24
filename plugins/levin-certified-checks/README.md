@@ -1,19 +1,23 @@
 # Levin Certified Checks for Claude Code
 
 Levin gives fast, certified answers to formal-verification checks that are too slow for one
-machine. CBMC (C, C++) and Kani (Rust) turn a check into a SAT formula; Levin splits that
-formula across many machines that solve the pieces at once, checks every piece's answer (a
-bug directly, and a "no bug" proof with a formally verified proof checker), and returns a
-certified answer. Your checker then prints its own result, as it would with a local solver.
+machine. CBMC (C, C++), JBMC (Java) and Kani (Rust) turn a check into a SAT formula; Levin
+splits that formula across many machines that solve the pieces at once, checks every piece's
+answer (a bug directly, and a "no bug" proof with a formally verified proof checker), and
+returns a certified answer. Your checker then prints its own result, as it would with a local
+solver.
 
 ## What this plugin adds
 
-- **The `levin` MCP server** at `https://mcp.commandersolver.com/mcp`, with two tools:
-  `levin_setup` (how to use Levin with your checker) and `levin_job` (a job's record: time,
-  number of pieces, fingerprints of the checked proofs).
+- **The `levin` MCP server** at `https://mcp.commandersolver.com/mcp`, with four tools:
+  `levin_try` (a real certified check in 20 to 40 seconds, with nothing to install and
+  nothing of yours sent: try this first), `levin_bug_hunt` (watch Levin find the exact
+  failing input in a built-in example), `levin_setup` (how to use Levin with your checker)
+  and `levin_job` (a job's record: time, number of pieces, fingerprints of the checked
+  proofs).
 - **A skill** that tells Claude when and how to use Levin: only after a 5-second local try,
   and only after you agree to send the formula. The skill contains, written out in full, a
-  18-line shell script, `levin-sat`, that Claude saves in your project folder (and shows you)
+  27-line shell script, `levin-sat`, that Claude saves in your project folder (and shows you)
   for your checker to call as its external SAT solver. Claude never runs anything the server
   sends back; the server's replies are answers to read.
 - **Paying, only if you choose it** (`paying.md`, next to the skill): once the free allowance is
@@ -28,13 +32,14 @@ skill (two text files), this README and the licence.
 
 `levin-sat` sends **only the numbered SAT formula file** that your checker hands it, by
 HTTPS POST to `https://mcp.commandersolver.com/v1/solve`, and prints the answer for the
-checker. CBMC and Kani give an external solver only numbered clauses: no source code, file
-names or variable names. Formulas with comment lines are refused, so names cannot leak by
+checker. CBMC, JBMC and Kani give an external solver only numbered clauses: no source code,
+file names or variable names. Formulas with comment lines are refused, so names cannot leak by
 accident. The script also appends the answer's first line (the job id and outcome) to
-`levin.log` in the folder you run the check from. Nothing else is read, sent or stored on
-your machine. Only if you have set `LEVIN_KEY` and the free allowance is used up does it send
-the same formula again, to `https://mcp.commandersolver.com/v1/solve/paid`, with the key in an
-`Authorization` header (handed to curl on its standard input, never on a command line).
+`levin.log` in the folder you run the check from, or, when Levin has no answer, the reason.
+Nothing else is read, sent or stored on your machine. Only if you have set `LEVIN_KEY` and the
+free allowance is used up does it send the same formula again, to
+`https://mcp.commandersolver.com/v1/solve/paid`, with the key in an `Authorization` header
+(handed to curl on its standard input, never on a command line).
 Privacy policy: https://mcp.commandersolver.com/privacy. Usage figures:
 https://mcp.commandersolver.com/stats.
 
@@ -67,7 +72,7 @@ dollars.
 
 ## Requirements
 
-CBMC or Kani installed on your machine, and `curl`. To buy credits: a browser wallet holding
+CBMC, JBMC or Kani installed on your machine, and `curl`. To buy credits: a browser wallet holding
 USDC on Base. To pay per check: uv (https://docs.astral.sh/uv/) and a wallet holding USDC on
 Base.
 
